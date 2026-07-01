@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Track2Go Driver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+/* ============================================================
+   TRACK2GO DRIVER APP — Manolo Fortich green & gold theme
+   Signature: the "Sakob Route Ribbon" — a winding jeepney-style
+   road with dashed centerline and gold trim that the bus glyph
+   travels along across Start Trip / Active Trip / Route Nav.
+   ============================================================ */
+:root{
+  --forest-deep:#123326;
+  --forest:#1E5B44;
+  --forest-mid:#2D7A5B;
+  --leaf:#4FAE7E;
+  --leaf-light:#B9E4CC;
+  --gold:#D4A72C;
+  --gold-light:#F0D989;
+  --gold-deep:#A9821E;
+  --cream:#FBF8EF;
+  --paper:#FFFFFF;
+  --ink:#16241D;
+  --ink-soft:#4B5D53;
+  --line:#E4E0CF;
+  --danger:#C4432B;
+  --danger-light:#FBE4DE;
+  --warn:#C68A1F;
+  --warn-light:#FBEDD0;
+  --ok:#2D7A5B;
+  --ok-light:#DDF0E5;
+  --radius-lg:18px;
+  --radius-md:14px;
+  --radius-sm:10px;
+  --shadow-soft:0 6px 20px rgba(18,51,38,.08);
+  --shadow-card:0 2px 10px rgba(18,51,38,.06);
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"]{
+  --cream:#0F1E17;
+  --paper:#17281F;
+  --ink:#EFF6F1;
+  --ink-soft:#9FB5A7;
+  --line:#26392E;
+  --shadow-soft:0 6px 20px rgba(0,0,0,.35);
+  --shadow-card:0 2px 10px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--forest-deep);
+  color:var(--ink);
+  overflow:hidden;
+}
+.app-shell{
+  max-width:430px;
+  height:100vh;
+  height:100dvh;
+  margin:0 auto;
+  background:var(--cream);
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 0 60px rgba(0,0,0,.4);
+}
+.font-size-sm{font-size:.9em}
+.font-size-lg{font-size:1.12em}
+h1,h2,h3,.display{font-family:'Poppins',sans-serif;}
+::-webkit-scrollbar{width:0;height:0;}
+button{font-family:inherit;border:none;background:none;cursor:pointer;}
+a{color:inherit;text-decoration:none;}
+input,select{font-family:inherit;}
+
+/* ---------- PAGE SYSTEM ---------- */
+.page{
+  position:absolute;inset:0;
+  overflow-y:auto;
+  opacity:0;
+  transform:translateY(14px);
+  pointer-events:none;
+  transition:opacity .3s var(--ease), transform .3s var(--ease);
+  padding-bottom:90px;
+}
+.page.active{opacity:1;transform:translateY(0);pointer-events:auto;}
+.page-inner{padding:18px 18px 8px;}
+
+/* ---------- SPLASH ---------- */
+#page-splash.page{padding-bottom:0;overflow:hidden;}
+.splash{
+  height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,var(--forest-deep) 0%,var(--forest) 55%,var(--forest-mid) 100%);
+  position:relative;color:#fff;
+}
+.splash-ribbon{position:absolute;bottom:0;left:0;right:0;height:38%;opacity:.5;}
+.splash-logo{
+  width:96px;height:96px;border-radius:26px;
+  background:linear-gradient(135deg,var(--gold-light),var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  font-size:42px;color:var(--forest-deep);
+  box-shadow:0 12px 30px rgba(0,0,0,.35);
+  animation:pop .7s var(--ease);
+}
+@keyframes pop{0%{transform:scale(.4);opacity:0;}70%{transform:scale(1.08);}100%{transform:scale(1);opacity:1;}}
+.splash h1{font-size:28px;margin-top:18px;letter-spacing:.5px;}
+.splash .tag{color:var(--gold-light);font-size:13px;margin-top:4px;letter-spacing:2px;text-transform:uppercase;font-weight:600;}
+.splash .role-chip{
+  margin-top:26px;padding:7px 18px;border-radius:99px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+  font-size:12.5px;font-weight:600;letter-spacing:.5px;display:flex;align-items:center;gap:8px;
+}
+.splash .loader{width:120px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:34px;overflow:hidden;}
+.splash .loader i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold-light));animation:load 1.4s var(--ease) forwards;}
+@keyframes load{to{width:100%;}}
+
+/* ---------- LOGIN ---------- */
+.login-wrap{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:30px 26px;background:
+  radial-gradient(circle at 15% -10%, var(--leaf-light) 0%, transparent 40%), var(--cream);}
+.login-badge{
+  width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--forest),var(--forest-mid));
+  display:flex;align-items:center;justify-content:center;color:var(--gold-light);font-size:26px;margin-bottom:18px;
+  box-shadow:var(--shadow-soft);
+}
+.login-wrap h2{font-size:24px;margin-bottom:4px;}
+.login-wrap p.sub{color:var(--ink-soft);font-size:13.5px;margin-bottom:26px;}
+.field{margin-bottom:16px;}
+.field label{font-size:12px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:6px;}
+.field .box{
+  display:flex;align-items:center;gap:10px;
+  background:var(--paper);border:1.5px solid var(--line);border-radius:var(--radius-md);
+  padding:13px 14px;transition:border-color .2s;
+}
+.field .box:focus-within{border-color:var(--forest-mid);}
+.field .box i{color:var(--forest-mid);width:18px;text-align:center;}
+.field input,.field select{border:none;outline:none;background:none;width:100%;font-size:14.5px;color:var(--ink);}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 18px;border-radius:var(--radius-md);font-weight:600;font-size:14.5px;
+  transition:transform .15s var(--ease),box-shadow .15s var(--ease),background .2s;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg,var(--forest),var(--forest-mid));color:#fff;box-shadow:0 8px 20px rgba(30,91,68,.35);}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:var(--forest-deep);box-shadow:0 8px 20px rgba(169,130,30,.3);}
+.btn-outline{background:var(--paper);color:var(--forest);border:1.5px solid var(--line);}
+.btn-danger{background:linear-gradient(135deg,var(--danger),#9c3620);color:#fff;box-shadow:0 8px 20px rgba(196,67,43,.3);}
+.btn-block{width:100%;}
+.btn-sm{padding:9px 14px;font-size:12.5px;border-radius:var(--radius-sm);}
+.login-wrap .btn-primary{margin-top:6px;}
+.demo-note{margin-top:16px;text-align:center;font-size:12px;color:var(--ink-soft);background:var(--leaf-light);padding:10px;border-radius:var(--radius-sm);}
+
+/* ---------- TOP BAR ---------- */
+.topbar{
+  position:sticky;top:0;z-index:5;
+  display:flex;align-items:center;gap:12px;
+  padding:16px 18px 14px;
+  background:linear-gradient(180deg,var(--cream) 80%, rgba(251,248,239,0));
+}
+.topbar .back{
+  width:36px;height:36px;border-radius:11px;background:var(--paper);box-shadow:var(--shadow-card);
+  display:flex;align-items:center;justify-content:center;color:var(--forest);
+}
+.topbar h2{font-size:18px;}
+.topbar .sp{flex:1;}
+.topbar .icon-btn{
+  width:36px;height:36px;border-radius:11px;background:var(--paper);box-shadow:var(--shadow-card);
+  display:flex;align-items:center;justify-content:center;color:var(--forest);position:relative;
+}
+.icon-btn .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--danger);border-radius:50%;border:1.5px solid var(--paper);}
+
+/* ---------- DASHBOARD HERO ---------- */
+.hero-card{
+  margin:0 18px 16px;padding:20px;border-radius:var(--radius-lg);
+  background:linear-gradient(150deg,var(--forest-deep),var(--forest) 60%,var(--forest-mid));
+  color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow-soft);
+}
+.hero-card .ribbon-bg{position:absolute;right:-20px;bottom:-30px;width:160px;opacity:.18;}
+.hero-top{display:flex;align-items:center;gap:12px;}
+.avatar{
+  width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--gold-light),var(--gold));
+  display:flex;align-items:center;justify-content:center;color:var(--forest-deep);font-weight:700;font-size:17px;
+}
+.hero-top .name{font-size:16px;font-weight:700;}
+.hero-top .id{font-size:12px;color:var(--leaf-light);}
+.hero-status{margin-left:auto;padding:6px 12px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:6px;}
+.hero-status.waiting{background:rgba(214,167,44,.22);color:var(--gold-light);}
+.hero-status.transit{background:rgba(79,174,126,.25);color:#B9E4CC;}
+.hero-status i{font-size:8px;}
+.hero-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+.hero-meta .m{background:rgba(255,255,255,.08);border-radius:var(--radius-sm);padding:10px 12px;}
+.hero-meta .m .l{font-size:10.5px;color:var(--leaf-light);text-transform:uppercase;letter-spacing:.4px;}
+.hero-meta .m .v{font-size:14.5px;font-weight:700;margin-top:2px;}
+
+/* ---------- GRID / STAT CARDS ---------- */
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:6px 18px 10px;}
+.section-title h3{font-size:15px;}
+.section-title .link{font-size:12px;color:var(--forest-mid);font-weight:600;}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px;}
+.stat-grid.two{grid-template-columns:repeat(2,1fr);}
+.stat-card{
+  background:var(--paper);border-radius:var(--radius-md);padding:13px 10px;text-align:center;
+  box-shadow:var(--shadow-card);border:1px solid var(--line);
+}
+.stat-card i{color:var(--forest-mid);font-size:16px;margin-bottom:6px;}
+.stat-card .val{font-size:17px;font-weight:800;font-family:'Poppins',sans-serif;}
+.stat-card .lbl{font-size:10px;color:var(--ink-soft);margin-top:2px;text-transform:uppercase;letter-spacing:.3px;}
+.stat-card.fuel .bar-bg{height:5px;border-radius:4px;background:var(--line);margin-top:7px;overflow:hidden;}
+.stat-card.fuel .bar-bg i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--forest-mid));border-radius:4px;transition:width .6s var(--ease);}
+
+.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px 4px;}
+.qa-btn{
+  background:var(--paper);border-radius:var(--radius-md);padding:14px 8px;text-align:center;
+  box-shadow:var(--shadow-card);border:1px solid var(--line);transition:transform .15s var(--ease);
+}
+.qa-btn:active{transform:scale(.94);}
+.qa-btn i{font-size:18px;color:var(--forest);margin-bottom:7px;display:block;}
+.qa-btn span{font-size:11px;font-weight:600;color:var(--ink);}
+.qa-btn.gold i{color:var(--gold-deep);}
+.qa-btn.danger i{color:var(--danger);}
+
+.trips-today{margin:16px 18px 0;background:var(--paper);border-radius:var(--radius-md);padding:14px;box-shadow:var(--shadow-card);border:1px solid var(--line);display:flex;align-items:center;gap:14px;}
+.trips-today .circle{width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--forest-mid) var(--deg,0deg),var(--line) 0);display:flex;align-items:center;justify-content:center;}
+.trips-today .circle span{width:40px;height:40px;border-radius:50%;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;}
+.trips-today .txt b{display:block;font-size:14px;}
+.trips-today .txt small{color:var(--ink-soft);font-size:12px;}
+
+/* ---------- BOTTOM NAV ---------- */
+.bottom-nav{
+  position:absolute;left:0;right:0;bottom:0;
+  background:var(--paper);border-top:1px solid var(--line);
+  display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  box-shadow:0 -4px 16px rgba(18,51,38,.06);z-index:6;
+}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--ink-soft);}
+.nav-item i{font-size:17px;}
+.nav-item span{font-size:9.5px;font-weight:600;}
+.nav-item.active{color:var(--forest);}
+.nav-item.active i{color:var(--forest);}
+
+/* ---------- CARDS GENERIC ---------- */
+.card{background:var(--paper);border-radius:var(--radius-md);padding:16px;box-shadow:var(--shadow-card);border:1px solid var(--line);margin-bottom:14px;}
+.card h4{font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.card h4 i{color:var(--forest-mid);}
+.row-info{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+.row-info:last-child{border-bottom:none;}
+.row-info .l{color:var(--ink-soft);display:flex;align-items:center;gap:8px;}
+.row-info .v{font-weight:700;}
+
+/* ---------- PROGRESS / ROUTE RIBBON (signature element) ---------- */
+.ribbon-wrap{position:relative;margin:4px 0 8px;padding:10px 4px 4px;}
+.ribbon-wrap svg{width:100%;display:block;}
+.ribbon-track{stroke:var(--line);stroke-width:10;fill:none;stroke-linecap:round;}
+.ribbon-fill{stroke:url(#ribbonGrad);stroke-width:10;fill:none;stroke-linecap:round;stroke-dasharray:600;stroke-dashoffset:600;transition:stroke-dashoffset .8s var(--ease);}
+.ribbon-dash{stroke:var(--gold-light);stroke-width:1.6;fill:none;stroke-dasharray:3 9;opacity:.9;}
+.bus-glyph{transition:offset-distance .8s var(--ease);filter:drop-shadow(0 3px 6px rgba(0,0,0,.25));}
+.stop-dot{fill:var(--paper);stroke:var(--forest-mid);stroke-width:3;}
+.stop-dot.passed{fill:var(--forest-mid);}
+.stop-dot.next{fill:var(--gold);stroke:var(--gold-deep);}
+.stop-label{font-size:9px;font-family:'Inter',sans-serif;fill:var(--ink-soft);font-weight:600;}
+
+.progress-line{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0;}
+.progress-line i{display:block;height:100%;background:linear-gradient(90deg,var(--forest-mid),var(--leaf));border-radius:6px;transition:width .6s var(--ease);}
+
+/* ---------- ACTIVE TRIP ---------- */
+.speedo{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  width:150px;height:150px;border-radius:50%;margin:10px auto 4px;position:relative;
+  background:conic-gradient(from -90deg,var(--forest-mid) calc(var(--spd,0)*1%),var(--line) 0);
+}
+.speedo::after{content:"";position:absolute;inset:12px;background:var(--paper);border-radius:50%;box-shadow:inset 0 2px 8px rgba(0,0,0,.06);}
+.speedo .val{position:relative;z-index:1;font-size:32px;font-weight:800;font-family:'Poppins',sans-serif;}
+.speedo .unit{position:relative;z-index:1;font-size:11px;color:var(--ink-soft);}
+.trip-timer{text-align:center;font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--forest);letter-spacing:1px;}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;}
+.badge.ok{background:var(--ok-light);color:var(--ok);}
+.badge.warn{background:var(--warn-light);color:var(--warn);}
+.badge.danger{background:var(--danger-light);color:var(--danger);}
+
+/* ---------- MAP SIM ---------- */
+.map-sim{
+  height:280px;border-radius:var(--radius-lg);position:relative;overflow:hidden;margin-bottom:14px;
+  background:
+    linear-gradient(135deg, #E9F2EA 0%, #F4EFDC 100%);
+  border:1px solid var(--line);box-shadow:var(--shadow-card);
+}
+.map-sim svg{width:100%;height:100%;}
+.map-chip{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.9);backdrop-filter:blur(4px);padding:6px 10px;border-radius:99px;font-size:11px;font-weight:700;color:var(--forest);display:flex;align-items:center;gap:6px;box-shadow:var(--shadow-card);}
+.map-chip i{color:var(--gold-deep);}
+.map-legend{position:absolute;bottom:10px;left:10px;right:10px;background:rgba(255,255,255,.92);border-radius:12px;padding:10px 12px;font-size:11px;display:flex;justify-content:space-between;box-shadow:var(--shadow-card);}
+.map-legend b{display:block;font-size:13px;color:var(--forest);}
+
+/* ---------- PASSENGER OVERVIEW ---------- */
+.plist-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);}
+.plist-item:last-child{border-bottom:none;}
+.plist-item .pav{width:38px;height:38px;border-radius:11px;background:var(--leaf-light);color:var(--forest);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;}
+.plist-item .pinfo{flex:1;}
+.plist-item .pinfo b{font-size:13.5px;display:block;}
+.plist-item .pinfo small{color:var(--ink-soft);font-size:11.5px;}
+.search-box{display:flex;align-items:center;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:var(--radius-md);padding:11px 14px;margin-bottom:14px;}
+.search-box input{border:none;outline:none;background:none;width:100%;font-size:13.5px;}
+.search-box i{color:var(--ink-soft);}
+.tabbar{display:flex;gap:8px;margin-bottom:14px;background:var(--line);padding:4px;border-radius:12px;}
+.tabbar button{flex:1;padding:9px 4px;border-radius:9px;font-size:12px;font-weight:600;color:var(--ink-soft);}
+.tabbar button.active{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-card);}
+
+/* ---------- NOTIFICATIONS ---------- */
+.notif-item{display:flex;gap:12px;padding:13px;border-radius:var(--radius-md);background:var(--paper);border:1px solid var(--line);margin-bottom:10px;box-shadow:var(--shadow-card);}
+.notif-item .nicon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.notif-item .ntxt b{font-size:13px;display:block;}
+.notif-item .ntxt p{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+.notif-item .ntxt small{font-size:10.5px;color:var(--ink-soft);opacity:.8;}
+.toast-wrap{position:absolute;top:14px;left:14px;right:14px;z-index:50;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{
+  background:var(--forest-deep);color:#fff;padding:12px 14px;border-radius:var(--radius-md);
+  display:flex;align-items:center;gap:10px;font-size:12.5px;box-shadow:0 10px 26px rgba(0,0,0,.3);
+  transform:translateY(-30px);opacity:0;transition:all .35s var(--ease);
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast i{color:var(--gold-light);font-size:15px;}
+.toast b{font-weight:700;}
+
+/* ---------- EMERGENCY ---------- */
+.em-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.em-btn{
+  background:var(--paper);border:1.5px solid var(--line);border-radius:var(--radius-md);padding:18px 10px;text-align:center;
+  box-shadow:var(--shadow-card);transition:transform .15s var(--ease);
+}
+.em-btn:active{transform:scale(.95);}
+.em-btn i{font-size:22px;color:var(--danger);margin-bottom:8px;display:block;}
+.em-btn span{font-size:12.5px;font-weight:700;}
+.modal-overlay{position:absolute;inset:0;background:rgba(18,51,38,.55);z-index:60;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s var(--ease);}
+.modal-overlay.show{opacity:1;pointer-events:auto;}
+.modal-sheet{background:var(--paper);width:100%;border-radius:24px 24px 0 0;padding:22px;transform:translateY(100%);transition:transform .3s var(--ease);max-height:85%;overflow-y:auto;}
+.modal-overlay.show .modal-sheet{transform:translateY(0);}
+.modal-handle{width:40px;height:4px;background:var(--line);border-radius:4px;margin:0 auto 16px;}
+.em-modal-icon{width:56px;height:56px;border-radius:16px;background:var(--danger-light);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:14px;}
+.success-check{width:70px;height:70px;border-radius:50%;background:var(--ok-light);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;animation:pop .5s var(--ease);}
+
+/* ---------- TRIP HISTORY ---------- */
+.hist-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-md);padding:14px;margin-bottom:12px;box-shadow:var(--shadow-card);}
+.hist-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.hist-top b{font-size:13.5px;}
+.hist-top small{color:var(--ink-soft);font-size:11.5px;}
+.hist-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.hist-grid div{font-size:11.5px;color:var(--ink-soft);}
+.hist-grid div b{display:block;color:var(--ink);font-size:13px;}
+.filter-row{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;}
+.chip-filter{white-space:nowrap;padding:8px 14px;border-radius:99px;font-size:12px;font-weight:600;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-soft);}
+.chip-filter.active{background:var(--forest);color:#fff;border-color:var(--forest);}
+
+/* ---------- PROFILE ---------- */
+.profile-hero{text-align:center;padding:10px 0 20px;}
+.profile-hero .pav-lg{width:88px;height:88px;border-radius:26px;background:linear-gradient(135deg,var(--gold-light),var(--gold));display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--forest-deep);font-weight:800;margin:0 auto 12px;box-shadow:var(--shadow-soft);}
+.profile-hero h3{font-size:19px;}
+.profile-hero p{color:var(--ink-soft);font-size:12.5px;margin-top:2px;}
+
+/* ---------- SETTINGS ---------- */
+.setting-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);}
+.setting-row:last-child{border-bottom:none;}
+.setting-row i{width:32px;height:32px;border-radius:10px;background:var(--leaf-light);color:var(--forest);display:flex;align-items:center;justify-content:center;font-size:14px;}
+.setting-row .txt{flex:1;}
+.setting-row .txt b{font-size:13.5px;display:block;}
+.setting-row .txt small{color:var(--ink-soft);font-size:11.5px;}
+.switch{width:44px;height:25px;border-radius:99px;background:var(--line);position:relative;transition:background .25s;flex-shrink:0;}
+.switch::after{content:"";position:absolute;top:2.5px;left:2.5px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .25s var(--ease);}
+.switch.on{background:var(--forest-mid);}
+.switch.on::after{transform:translateX(19px);}
+.seg{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:2px;}
+.seg button{flex:1;padding:7px 4px;border-radius:8px;font-size:11.5px;font-weight:600;color:var(--ink-soft);}
+.seg button.active{background:var(--paper);color:var(--forest);box-shadow:var(--shadow-card);}
+
+/* ---------- MISC ---------- */
+.divider-label{font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px;margin:20px 0 10px;}
+.clock-chip{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-soft);display:flex;align-items:center;gap:5px;}
+.weather-chip{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-soft);}
+.empty-state{text-align:center;padding:40px 20px;color:var(--ink-soft);}
+.empty-state i{font-size:32px;margin-bottom:10px;color:var(--line);}
+@media (max-width:360px){.stat-grid{gap:7px;}.quick-actions{gap:7px;}}
+</style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <!-- TOASTS -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- ============ SPLASH ============ -->
+  <div class="page active" id="page-splash">
+    <div class="splash">
+      <div class="splash-logo"><i class="fa-solid fa-bus"></i></div>
+      <h1>Track2Go</h1>
+      <div class="tag">Driver App</div>
+      <div class="role-chip"><i class="fa-solid fa-id-card"></i> Manolo Fortich Terminal Network</div>
+      <div class="loader"><i></i></div>
+    </div>
+  </div>
+
+  <!-- ============ LOGIN ============ -->
+  <div class="page" id="page-login">
+    <div class="login-wrap">
+      <div class="login-badge"><i class="fa-solid fa-steering-wheel"></i></div>
+      <h2>Driver Sign In</h2>
+      <p class="sub">Log in to start managing your route and trips.</p>
+      <div class="field">
+        <label>Employee ID</label>
+        <div class="box"><i class="fa-solid fa-id-badge"></i><input id="loginId" type="text" placeholder="DRV-1042" value="DRV-1042"></div>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="box"><i class="fa-solid fa-lock"></i><input type="password" placeholder="••••••••" value="••••••••"></div>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="goLogin()"><i class="fa-solid fa-right-to-bracket"></i> Log In</button>
+      <div class="demo-note"><i class="fa-solid fa-circle-info"></i> Simulation mode — any credentials will log you in.</div>
+    </div>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div class="page" id="page-dashboard">
+    <div class="topbar">
+      <div>
+        <div style="font-size:11px;color:var(--ink-soft);font-weight:600;" id="dashGreeting">Good day,</div>
+        <h2 style="font-size:17px;">Kap. Roldan Cabahug</h2>
+      </div>
+      <div class="sp"></div>
+      <div class="clock-chip"><i class="fa-regular fa-clock"></i><span id="clockNow">--:--</span></div>
+      <button class="icon-btn" onclick="nav('notifications')"><i class="fa-regular fa-bell"></i><span class="dot" id="notifDot"></span></button>
+    </div>
+
+    <div class="hero-card">
+      <svg class="ribbon-bg" viewBox="0 0 200 100"><path d="M-10 90 Q 60 10 200 60" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/></svg>
+      <div class="hero-top">
+        <div class="avatar">RC</div>
+        <div>
+          <div class="name">Bus Unit T2G-07</div>
+          <div class="id">Plate: BKD-4471 · Route 3</div>
+        </div>
+        <div class="hero-status waiting" id="heroStatusChip"><i class="fa-solid fa-circle"></i> <span id="heroStatusText">Waiting</span></div>
+      </div>
+      <div class="hero-meta">
+        <div class="m"><div class="l">Current Terminal</div><div class="v" id="curTerminal">Manolo Fortich Terminal</div></div>
+        <div class="m"><div class="l">Next Departure</div><div class="v" id="nextDep">6:45 AM</div></div>
+        <div class="m"><div class="l">Passengers</div><div class="v"><span id="dashPax">0</span>/45</div></div>
+        <div class="m"><div class="l">Available Seats</div><div class="v" id="dashSeats">45</div></div>
+      </div>
+    </div>
+
+    <div class="section-title"><h3>Vehicle Status</h3></div>
+    <div class="stat-grid">
+      <div class="stat-card"><i class="fa-solid fa-route"></i><div class="val" id="statRoute">R3</div><div class="lbl">Route</div></div>
+      <div class="stat-card"><i class="fa-solid fa-users"></i><div class="val"><span class="odom" id="statPax">0</span></div><div class="lbl">Passengers</div></div>
+      <div class="stat-card"><i class="fa-solid fa-chair"></i><div class="val" id="statSeats">45</div><div class="lbl">Seats Left</div></div>
+      <div class="stat-card fuel"><i class="fa-solid fa-gas-pump"></i><div class="val"><span id="statFuel">82</span>%</div><div class="lbl">Fuel Level</div><div class="bar-bg"><i id="fuelBar" style="width:82%"></i></div></div>
+      <div class="stat-card"><i class="fa-solid fa-gauge-high"></i><div class="val" id="statSpeed">0</div><div class="lbl">km/h Now</div></div>
+      <div class="stat-card"><i class="fa-solid fa-calendar-check"></i><div class="val" id="statTripsToday">2</div><div class="lbl">Trips Today</div></div>
+    </div>
+
+    <div class="section-title"><h3>Quick Actions</h3></div>
+    <div class="quick-actions">
+      <button class="qa-btn" onclick="startTripFlow()"><i class="fa-solid fa-play"></i><span>Start Trip</span></button>
+      <button class="qa-btn danger" onclick="endTripFlow()"><i class="fa-solid fa-stop"></i><span>End Trip</span></button>
+      <button class="qa-btn" onclick="nav('route')"><i class="fa-solid fa-map-location-dot"></i><span>Route Info</span></button>
+      <button class="qa-btn" onclick="nav('passengers')"><i class="fa-solid fa-people-group"></i><span>Passengers</span></button>
+      <button class="qa-btn danger" onclick="nav('emergency')"><i class="fa-solid fa-triangle-exclamation"></i><span>Emergency</span></button>
+      <button class="qa-btn gold" onclick="nav('notifications')"><i class="fa-solid fa-bell"></i><span>Notifications</span></button>
+    </div>
+
+    <div class="trips-today">
+      <div class="circle" id="tripsCircle" style="--deg:144deg;"><span>2/5</span></div>
+      <div class="txt"><b>Today's Trips</b><small>2 completed · 3 remaining on Route 3</small></div>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+
+  <!-- ============ START TRIP ============ -->
+  <div class="page" id="page-starttrip">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Start Trip</h2></div>
+    <div class="page-inner">
+      <div class="card">
+        <h4><i class="fa-solid fa-route"></i> Route Overview</h4>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-signs-post"></i> Route</div><div class="v">Route 3 — Manolo Fortich Loop</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-warehouse"></i> Departure Terminal</div><div class="v">Manolo Fortich Terminal</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-flag-checkered"></i> Destination Terminal</div><div class="v">Dalirig Terminal</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-hourglass-half"></i> Est. Travel Time</div><div class="v">38 min</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-clock"></i> Est. Arrival</div><div class="v" id="stEta">7:23 AM</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-road"></i> Distance</div><div class="v">14.2 km</div></div>
+      </div>
+
+      <div class="card">
+        <h4><i class="fa-solid fa-list-check"></i> Pre-Departure Checklist</h4>
+        <div id="checklistWrap"></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="confirmStartBtn" onclick="confirmStartTrip()"><i class="fa-solid fa-play"></i> Confirm & Start Trip</button>
+    </div>
+  </div>
+
+  <!-- ============ ACTIVE TRIP ============ -->
+  <div class="page" id="page-activetrip">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Active Trip</h2><div class="sp"></div><span class="badge ok" id="trafficBadge"><i class="fa-solid fa-circle"></i> Smooth Traffic</span></div>
+    <div class="page-inner">
+      <div class="trip-timer" id="tripTimer">00:00:00</div>
+      <div style="text-align:center;color:var(--ink-soft);font-size:11.5px;margin-bottom:14px;">Elapsed Trip Time</div>
+
+      <div class="speedo" style="--spd:0;"><div class="val" id="speedoVal">0</div><div class="unit">km/h</div></div>
+
+      <div class="card" style="margin-top:14px;">
+        <h4><i class="fa-solid fa-location-dot"></i> Trip Progress</h4>
+        <div class="ribbon-wrap"><svg id="activeRibbonSvg" viewBox="0 0 320 90"></svg></div>
+        <div class="progress-line"><i id="activeProgressBar" style="width:0%"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-top:2px;"><span id="activeProgressPct">0%</span><span id="activeRemaining">14.2 km remaining</span></div>
+      </div>
+
+      <div class="stat-grid two">
+        <div class="stat-card"><i class="fa-solid fa-location-crosshairs"></i><div class="val" id="activeCurrentLoc" style="font-size:12.5px;">Terminal</div><div class="lbl">Current Location</div></div>
+        <div class="stat-card"><i class="fa-solid fa-flag"></i><div class="val" id="activeNextStop" style="font-size:12.5px;">Sitio Kalabugao</div><div class="lbl">Next Stop</div></div>
+        <div class="stat-card"><i class="fa-regular fa-clock"></i><div class="val" id="activeEta" style="font-size:12.5px;">7:23 AM</div><div class="lbl">ETA</div></div>
+        <div class="stat-card"><i class="fa-solid fa-users"></i><div class="val" id="activeOccupancy" style="font-size:12.5px;">0%</div><div class="lbl">Occupancy</div></div>
+      </div>
+
+      <div class="card">
+        <div class="row-info"><div class="l"><i class="fa-solid fa-user-group"></i> Passenger Count</div><div class="v" id="activePax">0/45</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-chair"></i> Available Seats</div><div class="v" id="activeSeats">45</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-tower-broadcast"></i> Arrival Status</div><div class="v"><span class="badge ok" id="activeStatus">On Time</span></div></div>
+      </div>
+
+      <button class="btn btn-danger btn-block" onclick="endTripFlow()"><i class="fa-solid fa-stop"></i> End Trip</button>
+    </div>
+  </div>
+
+  <!-- ============ ROUTE NAVIGATION ============ -->
+  <div class="page" id="page-route">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Route Navigation</h2></div>
+    <div class="page-inner">
+      <div class="map-sim">
+        <div class="map-chip"><i class="fa-solid fa-signal"></i> Simulated GPS Feed</div>
+        <svg id="mapSvg" viewBox="0 0 320 280"></svg>
+        <div class="map-legend">
+          <div><b id="mapProgressPct">0%</b><span>Route Progress</span></div>
+          <div style="text-align:right;"><b id="mapRemainingStops">4</b><span>Stops Remaining</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-info"><div class="l"><i class="fa-solid fa-location-dot"></i> Current Stop</div><div class="v" id="navCurrent">Manolo Fortich Terminal</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-forward"></i> Next Stop</div><div class="v" id="navNext">Sitio Kalabugao</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-flag-checkered"></i> Destination</div><div class="v">Dalirig Terminal</div></div>
+      </div>
+      <div class="divider-label">Upcoming Stops</div>
+      <div class="card" id="stopListCard"></div>
+    </div>
+  </div>
+
+  <!-- ============ PASSENGER OVERVIEW ============ -->
+  <div class="page" id="page-passengers">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Passenger Overview</h2></div>
+    <div class="page-inner">
+      <div class="stat-grid">
+        <div class="stat-card"><i class="fa-solid fa-users"></i><div class="val" id="poTotal">0</div><div class="lbl">Total Passengers</div></div>
+        <div class="stat-card"><i class="fa-solid fa-check-circle"></i><div class="val" id="poChecked">0</div><div class="lbl">Checked-In</div></div>
+        <div class="stat-card"><i class="fa-solid fa-chair"></i><div class="val" id="poSeats">45</div><div class="lbl">Available Seats</div></div>
+        <div class="stat-card"><i class="fa-solid fa-chart-pie"></i><div class="val" id="poOccupancy">0%</div><div class="lbl">Occupancy Rate</div></div>
+        <div class="stat-card"><i class="fa-solid fa-bus"></i><div class="val" id="poCapacity">45</div><div class="lbl">Bus Capacity</div></div>
+        <div class="stat-card"><i class="fa-solid fa-person-cane"></i><div class="val" id="poSenior">0</div><div class="lbl">Senior Citizens</div></div>
+        <div class="stat-card"><i class="fa-solid fa-graduation-cap"></i><div class="val" id="poStudent">0</div><div class="lbl">Students</div></div>
+        <div class="stat-card"><i class="fa-solid fa-user"></i><div class="val" id="poRegular">0</div><div class="lbl">Regular</div></div>
+      </div>
+
+      <div style="height:16px"></div>
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="paxSearch" placeholder="Search passenger name..." oninput="renderPassengerList()"></div>
+      <div class="tabbar">
+        <button class="active" data-f="all" onclick="setPaxFilter('all',this)">All</button>
+        <button data-f="boarded" onclick="setPaxFilter('boarded',this)">Boarded</button>
+        <button data-f="pending" onclick="setPaxFilter('pending',this)">Pending</button>
+      </div>
+      <div class="card" id="paxListCard"></div>
+    </div>
+  </div>
+
+  <!-- ============ NOTIFICATIONS ============ -->
+  <div class="page" id="page-notifications">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Notifications</h2><div class="sp"></div><button class="btn btn-outline btn-sm" onclick="clearNotifs()">Clear All</button></div>
+    <div class="page-inner" id="notifListWrap"></div>
+  </div>
+
+  <!-- ============ EMERGENCY REPORT ============ -->
+  <div class="page" id="page-emergency">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Emergency Report</h2></div>
+    <div class="page-inner">
+      <div class="card" style="background:var(--danger-light);border-color:transparent;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <i class="fa-solid fa-circle-exclamation" style="color:var(--danger);font-size:20px;"></i>
+          <div style="font-size:12.5px;color:var(--danger);font-weight:600;">Select the type of emergency to alert the Terminal Administrator immediately.</div>
+        </div>
+      </div>
+      <div class="em-grid" id="emGrid"></div>
+    </div>
+  </div>
+
+  <!-- ============ TRIP HISTORY ============ -->
+  <div class="page" id="page-history">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Trip History</h2></div>
+    <div class="page-inner">
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="histSearch" placeholder="Search by route..." oninput="renderHistory()"></div>
+      <div class="filter-row" id="histFilterRow"></div>
+      <div id="histListWrap"></div>
+    </div>
+  </div>
+
+  <!-- ============ PROFILE ============ -->
+  <div class="page" id="page-profile">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Profile</h2></div>
+    <div class="page-inner">
+      <div class="profile-hero">
+        <div class="pav-lg">RC</div>
+        <h3>Roldan Cabahug</h3>
+        <p>Route 3 · Manolo Fortich – Dalirig</p>
+      </div>
+      <div class="card">
+        <div class="row-info"><div class="l"><i class="fa-solid fa-id-badge"></i> Employee ID</div><div class="v">DRV-1042</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-bus"></i> Assigned Vehicle</div><div class="v">T2G-07 (BKD-4471)</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-phone"></i> Contact Number</div><div class="v">0917 234 5681</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-address-card"></i> License Number</div><div class="v">N01-24-556213</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-calendar-xmark"></i> License Expiration</div><div class="v">March 2028</div></div>
+        <div class="row-info"><div class="l"><i class="fa-solid fa-briefcase"></i> Years of Service</div><div class="v">6 years</div></div>
+      </div>
+      <button class="btn btn-outline btn-block" style="margin-bottom:10px;" onclick="toast('info','Profile','Edit profile form would open here.')"><i class="fa-solid fa-pen"></i> Edit Profile</button>
+      <button class="btn btn-outline btn-block" style="margin-bottom:10px;" onclick="toast('info','Security','Change password form would open here.')"><i class="fa-solid fa-key"></i> Change Password</button>
+      <button class="btn btn-danger btn-block" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="page" id="page-settings">
+    <div class="topbar"><button class="back" onclick="nav('dashboard')"><i class="fa-solid fa-arrow-left"></i></button><h2>Settings</h2></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="setting-row"><i class="fa-solid fa-moon"></i><div class="txt"><b>Dark Mode</b><small>Switch to a low-light theme</small></div><div class="switch" id="darkSwitch" onclick="toggleSwitch(this,onDarkMode)"></div></div>
+        <div class="setting-row"><i class="fa-solid fa-bell"></i><div class="txt"><b>Notifications</b><small>Trip and system alerts</small></div><div class="switch on" id="notifSwitch" onclick="toggleSwitch(this)"></div></div>
+        <div class="setting-row"><i class="fa-solid fa-globe"></i><div class="txt"><b>Language</b><small>App display language</small></div>
+          <select id="langSelect" style="border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;">
+            <option>English</option><option>Bisaya</option><option>Filipino</option>
+          </select>
+        </div>
+        <div class="setting-row"><i class="fa-solid fa-text-height"></i><div class="txt"><b>Font Size</b><small>Adjust text size across the app</small></div></div>
+        <div class="seg" id="fontSeg">
+          <button data-s="sm" onclick="setFontSize('sm',this)">Small</button>
+          <button class="active" data-s="md" onclick="setFontSize('md',this)">Default</button>
+          <button data-s="lg" onclick="setFontSize('lg',this)">Large</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="setting-row" onclick="toast('info','About','Track2Go Driver App v1.0 — a capstone IoT passenger information system for OMANFORTSCO.')" style="cursor:pointer;"><i class="fa-solid fa-circle-info"></i><div class="txt"><b>About System</b><small>Track2Go v1.0</small></div><i class="fa-solid fa-chevron-right" style="background:none;color:var(--ink-soft);width:auto;"></i></div>
+        <div class="setting-row" onclick="toast('info','Help & Support','Contact your Terminal Administrator for assistance.')" style="cursor:pointer;"><i class="fa-solid fa-circle-question"></i><div class="txt"><b>Help & Support</b><small>Contact terminal admin</small></div><i class="fa-solid fa-chevron-right" style="background:none;color:var(--ink-soft);width:auto;"></i></div>
+      </div>
+      <button class="btn btn-danger btn-block" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-p="dashboard" onclick="nav('dashboard')"><i class="fa-solid fa-house"></i><span>Home</span></button>
+    <button class="nav-item" data-p="route" onclick="nav('route')"><i class="fa-solid fa-map-location-dot"></i><span>Route</span></button>
+    <button class="nav-item" data-p="passengers" onclick="nav('passengers')"><i class="fa-solid fa-people-group"></i><span>Passengers</span></button>
+    <button class="nav-item" data-p="history" onclick="nav('history')"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></button>
+    <button class="nav-item" data-p="profile" onclick="nav('profile')"><i class="fa-solid fa-user"></i><span>Profile</span></button>
+    <button class="nav-item" data-p="settings" onclick="nav('settings')"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
+  </div>
+
+  <!-- EMERGENCY MODAL -->
+  <div class="modal-overlay" id="emModal">
+    <div class="modal-sheet" id="emModalBody"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   TRACK2GO DRIVER — simulation state & logic (vanilla JS only)
+   ============================================================ */
+const state = {
+  driver:{name:"Roldan Cabahug", id:"DRV-1042", bus:"T2G-07", plate:"BKD-4471"},
+  route:{ name:"Route 3 — Manolo Fortich Loop", from:"Manolo Fortich Terminal", to:"Dalirig Terminal", distanceKm:14.2, etaMin:38,
+    stops:[
+      {name:"Manolo Fortich Terminal", x:36, y:230},
+      {name:"Sitio Kalabugao", x:110, y:170},
+      {name:"Barangay Damilag", x:150, y:100},
+      {name:"San Miguel Junction", x:210, y:70},
+      {name:"Dalirig Terminal", x:280, y:40},
+    ]
+  },
+  capacity:45,
+  pax:0,
+  fuel:82,
+  tripsToday:2,
+  tripsTarget:5,
+  tripActive:false,
+  tripStartTs:null,
+  progress:0, // 0-100
+  currentStopIdx:0,
+  speed:0,
+  traffic:"Smooth",
+  notifCount:0,
+  passengers:[],
+  history:[
+    {date:"Jun 30, 2026", route:"Route 3 — Manolo Fortich Loop", dep:"6:00 AM", arr:"6:41 AM", pax:38, occ:84, dur:"41 min", status:"Completed"},
+    {date:"Jun 30, 2026", route:"Route 3 — Manolo Fortich Loop", dep:"7:15 AM", arr:"7:53 AM", pax:29, occ:64, dur:"38 min", status:"Completed"},
+    {date:"Jun 29, 2026", route:"Route 1 — Poblacion Express", dep:"5:45 AM", arr:"6:20 AM", pax:41, occ:91, dur:"35 min", status:"Completed"},
+    {date:"Jun 29, 2026", route:"Route 3 — Manolo Fortich Loop", dep:"8:10 AM", arr:"8:50 AM", pax:22, occ:49, dur:"40 min", status:"Delayed"},
+    {date:"Jun 28, 2026", route:"Route 3 — Manolo Fortich Loop", dep:"6:00 AM", arr:"6:39 AM", pax:33, occ:73, dur:"39 min", status:"Completed"},
+  ],
+  notifs:[],
+  filterHist:"all",
+  filterPax:"all",
+  darkMode:false
+};
+
+const paxNames = ["Maria Santos","Juan Dela Cruz","Ana Reyes","Pedro Villanueva","Grace Uy","Ramon Ibarra","Liza Cortez","Noel Amora","Cristina Bautista","Ferdie Solano","Joy Manalastas","Danilo Tan","Rica Espinosa","Ben Legaspi","Sarah Dizon","Mark Aguilar","Nena Ocampo","Ricky Buenaflor","Divine Pacana","Arnel Cuevas"];
+const paxTypes = ["Regular","Student","Senior"];
+
+/* ---------- utility ---------- */
+function $(id){return document.getElementById(id);}
+function pad(n){return n.toString().padStart(2,'0');}
+function fmtTime(d){let h=d.getHours(),m=d.getMinutes();const ap=h>=12?'PM':'AM';h=h%12; if(h===0)h=12; return `${h}:${pad(m)} ${ap}`;}
+function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+/* ---------- navigation ---------- */
+const pages = ["splash","login","dashboard","starttrip","activetrip","route","passengers","notifications","emergency","history","profile","settings"];
+function nav(name){
+  pages.forEach(p=>$('page-'+p).classList.remove('active'));
+  $('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.p===name));
+  $('bottomNav').style.display = ['splash','login'].includes(name) ? 'none':'flex';
+  if(name==='route') renderMap();
+  if(name==='passengers') renderPassengerOverview();
+  if(name==='notifications'){ renderNotifList(); $('notifDot').style.display='none'; }
+  if(name==='emergency') renderEmergencyGrid();
+  if(name==='history') renderHistory();
+}
+
+function goLogin(){
+  toast('ok','Login Successful','Welcome back, '+state.driver.name.split(' ')[0]+'.');
+  nav('dashboard');
+}
+function logout(){
+  state.tripActive=false;
+  clearInterval(tripInterval);
+  nav('login');
+}
+
+/* ---------- clock & weather in background ---------- */
+function tickClock(){
+  const d=new Date();
+  $('clockNow').textContent = fmtTime(d);
+  const h = d.getHours();
+  $('dashGreeting').textContent = h<12?'Good morning,':(h<18?'Good afternoon,':'Good evening,');
+}
+setInterval(tickClock,1000); tickClock();
+
+/* ---------- toast system ---------- */
+function toast(type,title,msg){
+  const icons={ok:'fa-circle-check',info:'fa-circle-info',warn:'fa-triangle-exclamation',danger:'fa-circle-exclamation'};
+  const el=document.createElement('div');
+  el.className='toast';
+  el.innerHTML=`<i class="fa-solid ${icons[type]||icons.info}"></i><div><b>${title}</b><br>${msg}</div>`;
+  $('toastWrap').appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{ el.classList.remove('show'); setTimeout(()=>el.remove(),350); },3800);
+  pushNotif(type,title,msg);
+}
+function pushNotif(type,title,msg){
+  state.notifs.unshift({type,title,msg,time:fmtTime(new Date())});
+  if(state.notifs.length>40) state.notifs.pop();
+  state.notifCount++;
+  $('notifDot').style.display='block';
+  if($('page-notifications').classList.contains('active')) renderNotifList();
+}
+function clearNotifs(){ state.notifs=[]; renderNotifList(); toast('info','Notifications','All notifications cleared.'); }
+
+const notifIconMap={ok:{i:'fa-circle-check',bg:'var(--ok-light)',c:'var(--ok)'},info:{i:'fa-circle-info',bg:'var(--leaf-light)',c:'var(--forest)'},warn:{i:'fa-triangle-exclamation',bg:'var(--warn-light)',c:'var(--warn)'},danger:{i:'fa-circle-exclamation',bg:'var(--danger-light)',c:'var(--danger)'}};
+function renderNotifList(){
+  const wrap=$('notifListWrap');
+  if(!state.notifs.length){ wrap.innerHTML=`<div class="empty-state"><i class="fa-regular fa-bell-slash"></i><div>No notifications yet.</div></div>`; return; }
+  wrap.innerHTML = state.notifs.map(n=>{
+    const ic=notifIconMap[n.type]||notifIconMap.info;
+    return `<div class="notif-item">
+      <div class="nicon" style="background:${ic.bg};color:${ic.c};"><i class="fa-solid ${ic.i}"></i></div>
+      <div class="ntxt"><b>${n.title}</b><p>${n.msg}</p><small>${n.time}</small></div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- dashboard rendering ---------- */
+function renderDashboard(){
+  $('statPax').textContent=state.pax;
+  $('dashPax').textContent=state.pax;
+  $('statSeats').textContent=state.capacity-state.pax;
+  $('dashSeats').textContent=state.capacity-state.pax;
+  $('statFuel').textContent=state.fuel;
+  $('fuelBar').style.width=state.fuel+'%';
+  $('statSpeed').textContent=state.speed;
+  $('statTripsToday').textContent=state.tripsToday;
+  const deg = Math.round((state.tripsToday/state.tripsTarget)*360);
+  $('tripsCircle').style.setProperty('--deg',deg+'deg');
+  $('tripsCircle').querySelector('span').textContent=`${state.tripsToday}/${state.tripsTarget}`;
+  const chip=$('heroStatusChip');
+  if(state.tripActive){ chip.className='hero-status transit'; $('heroStatusText').textContent='In Transit'; }
+  else { chip.className='hero-status waiting'; $('heroStatusText').textContent='Waiting'; }
+  $('curTerminal').textContent = state.tripActive ? state.route.stops[state.currentStopIdx].name : state.route.from;
+}
+renderDashboard();
+
+/* ---------- fuel drift simulation ---------- */
+setInterval(()=>{
+  if(state.tripActive){ state.fuel = Math.max(8, +(state.fuel - 0.15).toFixed(1)); }
+  renderDashboard();
+}, 4000);
+
+/* ---------- START TRIP FLOW ---------- */
+const checklistItems = ["Vehicle inspection completed","Fuel level sufficient","Emergency kit on board","GPS device active","Passenger camera operational"];
+function renderChecklist(){
+  $('checklistWrap').innerHTML = checklistItems.map((c,i)=>`
+    <label style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13px;">
+      <input type="checkbox" checked style="width:17px;height:17px;accent-color:var(--forest-mid);"> ${c}
+    </label>`).join('');
+}
+function startTripFlow(){
+  if(state.tripActive){ toast('warn','Trip Already Active','A trip is currently in progress.'); nav('activetrip'); return; }
+  renderChecklist();
+  const eta=new Date(Date.now()+state.route.etaMin*60000);
+  $('stEta').textContent=fmtTime(eta);
+  nav('starttrip');
+}
+function confirmStartTrip(){
+  state.tripActive=true;
+  state.tripStartTs=Date.now();
+  state.progress=0;
+  state.currentStopIdx=0;
+  state.pax=0;
+  state.speed=0;
+  generatePassengers();
+  toast('ok','Trip Started','Departed from '+state.route.from+'.');
+  nav('activetrip');
+  renderActiveTrip();
+  startTripInterval();
+}
+function generatePassengers(){
+  const n = rand(18,42);
+  state.passengers = Array.from({length:n}).map((_,i)=>{
+    const type = paxTypes[Math.random()<0.5?0:(Math.random()<0.5?1:2)];
+    return {
+      name: paxNames[rand(0,paxNames.length-1)]+" "+(i+1<10?'':''),
+      type,
+      boarded: Math.random()<0.7,
+      destination: state.route.stops[rand(1,state.route.stops.length-1)].name
+    };
+  });
+}
+
+/* ---------- ACTIVE TRIP simulation ---------- */
+let tripInterval=null;
+function startTripInterval(){
+  clearInterval(tripInterval);
+  tripInterval = setInterval(()=>{
+    if(!state.tripActive) return;
+    // progress
+    state.progress = Math.min(100, state.progress + rand(2,5));
+    state.speed = state.progress>=100 ? 0 : rand(18,58);
+    // traffic random
+    const roll=Math.random();
+    state.traffic = roll<0.12 ? 'Heavy' : (roll<0.3 ? 'Moderate':'Smooth');
+    if(state.traffic==='Heavy' && Math.random()<0.4) pushNotif('warn','Heavy Traffic Ahead','Traffic congestion detected near '+state.route.stops[Math.min(state.currentStopIdx+1,state.route.stops.length-1)].name+'.');
+    // stop progression
+    const stopIdx = Math.min(state.route.stops.length-1, Math.floor((state.progress/100)*(state.route.stops.length-1)));
+    if(stopIdx !== state.currentStopIdx){
+      state.currentStopIdx = stopIdx;
+      const boarding = rand(1,5);
+      state.pax = Math.min(state.capacity, state.pax + boarding);
+      pushNotif('ok','Passenger Boarding Completed', boarding+' passenger(s) boarded at '+state.route.stops[stopIdx].name+'.');
+      if(stopIdx===state.route.stops.length-2){
+        pushNotif('info','Next Stop Approaching','Approaching final destination: '+state.route.to+'.');
+      }
+    }
+    renderActiveTrip();
+    renderMap();
+    if(state.progress>=100){
+      completeTripAuto();
+    }
+  },2500);
+}
+function renderActiveTrip(){
+  if(!$('page-activetrip').classList.contains('active') && !state.tripActive) {}
+  // timer
+  if(state.tripStartTs){
+    const el = Date.now()-state.tripStartTs;
+    const s=Math.floor(el/1000)%60, m=Math.floor(el/60000)%60, h=Math.floor(el/3600000);
+    $('tripTimer').textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+  $('speedoVal').textContent = state.speed;
+  document.querySelector('.speedo').style.setProperty('--spd', Math.min(100,(state.speed/70)*100));
+  $('activeProgressBar').style.width = state.progress+'%';
+  $('activeProgressPct').textContent = Math.round(state.progress)+'%';
+  const remainKm = (state.route.distanceKm*(1-state.progress/100)).toFixed(1);
+  $('activeRemaining').textContent = remainKm+' km remaining';
+  $('activeCurrentLoc').textContent = state.route.stops[state.currentStopIdx].name;
+  const next = state.route.stops[Math.min(state.currentStopIdx+1,state.route.stops.length-1)];
+  $('activeNextStop').textContent = next.name;
+  const etaDate = new Date(Date.now() + (state.route.etaMin*60000*(1-state.progress/100)));
+  $('activeEta').textContent = fmtTime(etaDate);
+  const occ = Math.round((state.pax/state.capacity)*100);
+  $('activeOccupancy').textContent = occ+'%';
+  $('activePax').textContent = state.pax+'/'+state.capacity;
+  $('activeSeats').textContent = state.capacity-state.pax;
+  const stEl=$('activeStatus');
+  if(state.traffic==='Heavy'){ stEl.className='badge danger'; stEl.textContent='Delayed'; }
+  else if(state.traffic==='Moderate'){ stEl.className='badge warn'; stEl.textContent='Slight Delay'; }
+  else { stEl.className='badge ok'; stEl.textContent='On Time'; }
+  const tb=$('trafficBadge');
+  tb.className = 'badge ' + (state.traffic==='Heavy'?'danger':state.traffic==='Moderate'?'warn':'ok');
+  tb.innerHTML = `<i class="fa-solid fa-circle"></i> ${state.traffic} Traffic`;
+  renderRibbon('activeRibbonSvg');
+  renderDashboard();
+}
+
+/* ---------- signature ribbon (SVG path progress + bus glyph) ---------- */
+function renderRibbon(svgId){
+  const svg=$(svgId); if(!svg) return;
+  const w=320,h=90;
+  const path = `M 14 70 C 90 20, 150 90, 230 30 S 300 20, 306 20`;
+  svg.innerHTML = `
+    <defs><linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E5B44"/><stop offset="100%" stop-color="#4FAE7E"/>
+    </linearGradient></defs>
+    <path class="ribbon-track" d="${path}"/>
+    <path class="ribbon-dash" d="${path}"/>
+    <path class="ribbon-fill" id="${svgId}-fill" d="${path}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-state.progress}"/>
+    <g id="${svgId}-bus"></g>
+  `;
+  const fillPath = svg.querySelector(`#${svgId}-fill`);
+  fillPath.style.strokeDasharray='100';
+  fillPath.style.strokeDashoffset = 100-state.progress;
+  // bus glyph positioned via offset-path
+  const busG = svg.querySelector(`#${svgId}-bus`);
+  busG.innerHTML = `<g class="bus-glyph" style="offset-path:path('${path}');offset-distance:${state.progress}%;offset-rotate:0deg;">
+    <circle r="10" fill="#D4A72C" stroke="#A9821E" stroke-width="2"/>
+    <text x="0" y="4" text-anchor="middle" font-size="10" fill="#123326"><tspan>🚌</tspan></text>
+  </g>`;
+}
+
+/* ---------- END TRIP ---------- */
+function endTripFlow(){
+  if(!state.tripActive){ toast('info','No Active Trip','Start a trip first from the dashboard.'); return; }
+  completeTripAuto(true);
+}
+function completeTripAuto(manual){
+  clearInterval(tripInterval);
+  const elapsed = state.tripStartTs ? Date.now()-state.tripStartTs : 0;
+  const mins = Math.max(1,Math.round(elapsed/60000));
+  state.history.unshift({
+    date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    route: state.route.name, dep: fmtTime(new Date(state.tripStartTs||Date.now())), arr: fmtTime(new Date()),
+    pax: state.pax, occ: Math.round((state.pax/state.capacity)*100), dur: mins+' min',
+    status: manual && state.progress<100 ? 'Cut Short' : 'Completed'
+  });
+  state.tripsToday++;
+  state.tripActive=false;
+  state.progress=0; state.currentStopIdx=0; state.speed=0; state.pax=0;
+  pushNotif('ok','Trip Completed','Arrived safely at '+state.route.to+'.');
+  toast('ok','Trip Completed','Great job! Trip has been logged to history.');
+  renderDashboard();
+  nav('dashboard');
+}
+
+/* ---------- ROUTE / MAP ---------- */
+function renderMap(){
+  const svg=$('mapSvg'); if(!svg) return;
+  const stops=state.route.stops;
+  let pathD = 'M '+stops.map(s=>`${s.x} ${s.y}`).join(' L ');
+  const pct = state.progress;
+  const stopIdx = state.currentStopIdx;
+  svg.innerHTML = `
+    <path d="${pathD}" stroke="#D8D2B8" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="${pathD}" stroke="#D4A72C" stroke-width="1.5" fill="none" stroke-dasharray="2 8" opacity=".8"/>
+    <path id="mapFillPath" d="${pathD}" stroke="#2D7A5B" stroke-width="6" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-pct}"/>
+    ${stops.map((s,i)=>`
+      <circle class="stop-dot ${i<stopIdx?'passed':i===stopIdx?'next':''}" cx="${s.x}" cy="${s.y}" r="7"/>
+      <text class="stop-label" x="${s.x}" y="${s.y-12}" text-anchor="middle">${s.name.length>14?s.name.slice(0,13)+'…':s.name}</text>
+    `).join('')}
+    <g style="offset-path:path('${pathD}');offset-distance:${pct}%;">
+      <circle r="9" fill="#123326" stroke="#D4A72C" stroke-width="2"/>
+      <text x="0" y="3.5" text-anchor="middle" font-size="9" fill="#F0D989"><tspan>▲</tspan></text>
+    </g>
+  `;
+  $('mapProgressPct').textContent = Math.round(pct)+'%';
+  $('mapRemainingStops').textContent = Math.max(0, stops.length-1-stopIdx);
+  $('navCurrent').textContent = stops[stopIdx].name;
+  $('navNext').textContent = stops[Math.min(stopIdx+1,stops.length-1)].name;
+  $('stopListCard').innerHTML = stops.map((s,i)=>`
+    <div class="row-info"><div class="l"><i class="fa-solid ${i<stopIdx?'fa-circle-check':i===stopIdx?'fa-location-dot':'fa-circle'}" style="color:${i<stopIdx?'var(--ok)':i===stopIdx?'var(--gold-deep)':'var(--line)'}"></i> ${s.name}</div><div class="v">${i<stopIdx?'Passed':i===stopIdx?'Current':'Upcoming'}</div></div>
+  `).join('');
+}
+
+/* ---------- PASSENGER OVERVIEW ---------- */
+function renderPassengerOverview(){
+  if(!state.passengers.length) generatePassengers();
+  const total=state.passengers.length;
+  const checked=state.passengers.filter(p=>p.boarded).length;
+  const seniors=state.passengers.filter(p=>p.type==='Senior').length;
+  const students=state.passengers.filter(p=>p.type==='Student').length;
+  const regular=state.passengers.filter(p=>p.type==='Regular').length;
+  $('poTotal').textContent=total;
+  $('poChecked').textContent=checked;
+  $('poSeats').textContent=Math.max(0,state.capacity-checked);
+  $('poOccupancy').textContent=Math.round((checked/state.capacity)*100)+'%';
+  $('poCapacity').textContent=state.capacity;
+  $('poSenior').textContent=seniors;
+  $('poStudent').textContent=students;
+  $('poRegular').textContent=regular;
+  renderPassengerList();
+}
+function setPaxFilter(f,btn){
+  state.filterPax=f;
+  document.querySelectorAll('#page-passengers .tabbar button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPassengerList();
+}
+function renderPassengerList(){
+  const q=($('paxSearch')?.value||'').toLowerCase();
+  let list=state.passengers.filter(p=>p.name.toLowerCase().includes(q));
+  if(state.filterPax==='boarded') list=list.filter(p=>p.boarded);
+  if(state.filterPax==='pending') list=list.filter(p=>!p.boarded);
+  const card=$('paxListCard');
+  if(!list.length){ card.innerHTML=`<div class="empty-state"><i class="fa-solid fa-user-slash"></i><div>No passengers found.</div></div>`; return; }
+  card.innerHTML = list.slice(0,30).map(p=>`
+    <div class="plist-item">
+      <div class="pav">${p.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>
+      <div class="pinfo"><b>${p.name}</b><small>${p.type} · to ${p.destination}</small></div>
+      <span class="badge ${p.boarded?'ok':'warn'}">${p.boarded?'Boarded':'Pending'}</span>
+    </div>
+  `).join('');
+}
+
+/* ---------- EMERGENCY ---------- */
+const emTypes=[
+  {t:"Vehicle Breakdown", i:"fa-car-burst"},
+  {t:"Accident", i:"fa-car-crash"},
+  {t:"Medical Emergency", i:"fa-briefcase-medical"},
+  {t:"Heavy Traffic", i:"fa-road-circle-exclamation"},
+  {t:"Road Closure", i:"fa-road-barrier"},
+  {t:"Security Concern", i:"fa-shield-halved"},
+];
+function renderEmergencyGrid(){
+  $('emGrid').innerHTML = emTypes.map(e=>`
+    <button class="em-btn" onclick="openEmergencyModal('${e.t}')"><i class="fa-solid ${e.i}"></i><span>${e.t}</span></button>
+  `).join('');
+}
+function openEmergencyModal(type){
+  const now=new Date();
+  const loc = state.route.stops[state.currentStopIdx]?.name || state.route.from;
+  $('emModalBody').innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="em-modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <h3 style="margin-bottom:4px;">Report: ${type}</h3>
+    <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:16px;">Confirm the details below before sending this report.</p>
+    <div class="card" style="box-shadow:none;border:1px solid var(--line);margin-bottom:16px;">
+      <div class="row-info"><div class="l">Emergency Type</div><div class="v">${type}</div></div>
+      <div class="row-info"><div class="l">Current Location</div><div class="v">${loc}</div></div>
+      <div class="row-info"><div class="l">Timestamp</div><div class="v">${now.toLocaleDateString('en-US',{month:'short',day:'numeric'})}, ${fmtTime(now)}</div></div>
+      <div class="row-info"><div class="l">Driver</div><div class="v">${state.driver.name}</div></div>
+      <div class="row-info"><div class="l">Assigned Bus</div><div class="v">${state.driver.bus}</div></div>
+    </div>
+    <button class="btn btn-danger btn-block" onclick="sendEmergency('${type}')"><i class="fa-solid fa-paper-plane"></i> Send Report</button>
+    <button class="btn btn-outline btn-block" style="margin-top:10px;" onclick="closeEmModal()">Cancel</button>
+  `;
+  $('emModal').classList.add('show');
+}
+function sendEmergency(type){
+  $('emModalBody').innerHTML = `
+    <div class="modal-handle"></div>
+    <div style="text-align:center;padding:10px 0;">
+      <div class="success-check"><i class="fa-solid fa-check"></i></div>
+      <h3>Report Sent</h3>
+      <p style="color:var(--ink-soft);font-size:13px;margin-top:6px;">Emergency report successfully sent to Terminal Administrator.</p>
+      <button class="btn btn-primary btn-block" style="margin-top:20px;" onclick="closeEmModal()">Done</button>
+    </div>
+  `;
+  pushNotif('danger','Emergency Reported',type+' reported to Terminal Administrator.');
+}
+function closeEmModal(){ $('emModal').classList.remove('show'); }
+
+/* ---------- TRIP HISTORY ---------- */
+const histFilters=["All","Today","This Week","Route 1","Route 3"];
+function renderHistFilters(){
+  $('histFilterRow').innerHTML = histFilters.map(f=>`<button class="chip-filter ${state.filterHist===f?'active':''}" onclick="setHistFilter('${f}')">${f}</button>`).join('');
+}
+function setHistFilter(f){ state.filterHist=f; renderHistFilters(); renderHistory(); }
+function renderHistory(){
+  renderHistFilters();
+  const q=($('histSearch')?.value||'').toLowerCase();
+  let list=state.history.filter(h=>h.route.toLowerCase().includes(q));
+  if(state.filterHist==='Route 1') list=list.filter(h=>h.route.includes('Route 1'));
+  if(state.filterHist==='Route 3') list=list.filter(h=>h.route.includes('Route 3'));
+  if(state.filterHist==='Today') list=list.filter(h=>h.date===state.history[0]?.date);
+  const wrap=$('histListWrap');
+  if(!list.length){ wrap.innerHTML=`<div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i><div>No trips found.</div></div>`; return; }
+  wrap.innerHTML = list.map(h=>`
+    <div class="hist-card">
+      <div class="hist-top"><b>${h.route}</b><span class="badge ${h.status==='Completed'?'ok':h.status==='Delayed'?'warn':'danger'}">${h.status}</span></div>
+      <small style="color:var(--ink-soft);">${h.date} · ${h.dep} – ${h.arr}</small>
+      <div class="hist-grid">
+        <div>Passengers<b>${h.pax}</b></div>
+        <div>Occupancy<b>${h.occ}%</b></div>
+        <div>Duration<b>${h.dur}</b></div>
+        <div>Trip Status<b>${h.status}</b></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ---------- SETTINGS ---------- */
+function toggleSwitch(el,cb){ el.classList.toggle('on'); if(cb) cb(el.classList.contains('on')); }
+function onDarkMode(on){
+  state.darkMode=on;
+  document.documentElement.setAttribute('data-theme', on?'dark':'light');
+  toast('info','Appearance', on?'Dark mode enabled.':'Dark mode disabled.');
+}
+function setFontSize(size,btn){
+  document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  $('appShell').classList.remove('font-size-sm','font-size-lg');
+  if(size==='sm') $('appShell').classList.add('font-size-sm');
+  if(size==='lg') $('appShell').classList.add('font-size-lg');
+}
+
+/* ---------- ambient background simulation (weather / notifications while idle) ---------- */
+const ambientEvents = [
+  ()=>pushNotif('info','Schedule Reminder','Next scheduled departure in 15 minutes.'),
+  ()=>pushNotif('info','Terminal Update','Terminal dispatch board updated for Route 3.'),
+];
+setInterval(()=>{
+  if(!state.tripActive && Math.random()<0.5){
+    ambientEvents[rand(0,ambientEvents.length-1)]();
+  }
+}, 25000);
+
+/* ---------- init ---------- */
+document.addEventListener('DOMContentLoaded', ()=>{
+  setTimeout(()=>{ nav('login'); }, 1800);
+  renderRibbon('activeRibbonSvg');
+});
+</script>
+</body>
+</html>
